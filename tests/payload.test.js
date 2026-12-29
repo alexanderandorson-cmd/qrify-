@@ -1,0 +1,8 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildPayload as build} from '../src/utils/payload.js'
+test('URL and text',()=>{assert.equal(build('url',{url:'https://example.com'}),'https://example.com/');assert.equal(build('url',{mode:'text',text:'Hello'}),'Hello');assert.throws(()=>build('url',{url:'javascript:alert(1)'}))})
+test('phone and messaging',()=>{const f={country:'+92',phone:'300 1234567',message:'Hello world'};assert.equal(build('phone',f),'tel:+923001234567');assert.equal(build('sms',f),'SMSTO:+923001234567:Hello world');assert.match(build('whatsapp',f),/^https:\/\/wa.me\/923001234567\?text=Hello%20world$/);assert.throws(()=>build('phone',{phone:'abc'}))})
+test('email validation and encoding',()=>{assert.throws(()=>build('email',{email:'bad'}));assert.equal(build('email',{email:'a@example.com',subject:'Hi there'}),'mailto:a@example.com?subject=Hi%20there&body=')})
+test('wifi escaping and open networks',()=>{assert.equal(build('wifi',{ssid:'A;B',security:'nopass'}),'WIFI:T:nopass;S:A\\;B;P:;H:false;;');assert.throws(()=>build('wifi',{ssid:'Home'}))})
+test('contact, coordinates, event and social',()=>{assert.match(build('contact',{name:'Alex',email:'a@example.com'}),/BEGIN:VCARD\r\nVERSION:3.0/);assert.equal(build('location',{lat:'24',lng:'67'}),'geo:24,67');assert.throws(()=>build('location',{lat:'91',lng:'0'}));assert.match(build('event',{title:'Meeting',start:'2026-12-28T10:00',end:'2026-12-28T11:00'}),/BEGIN:VEVENT/);assert.throws(()=>build('event',{title:'X',start:'2026-12-28T11:00',end:'2026-12-28T10:00'}));assert.equal(build('social',{url:'https://example.com/a'}),'https://example.com/a')})
